@@ -36,6 +36,30 @@ And one helper: `setup-autostart.sh` creates a **systemd** service (`/etc/system
 | **Alerts** | Checks every alert against the latest price and sends notifications through ntfy.sh | Every 10 seconds |
 | **Web server** | Serves `index.html` and the API below | On request |
 
+## How the smart search works (`smartsearch.py`)
+
+The search box finds what you meant, even if you misspell a company (`Teslla`), a ticker (`TLSA`) or a CEO (`elon mosk`). It does it in three steps.
+
+**1. Clean up both sides.** Nasdaq writes names like "Coca-Cola Company (The) Common Stock". The search lowercases everything, ignores punctuation, treats "&" and "and" the same, and drops words like "Inc", "Corp", "The" and "Common Stock". So `the coca-cola company` and `Coca Cola` both become `coca cola`. If that matches a company, a ticker or a CEO, you get those results straight away.
+
+**2. Find words spelled almost the same.** If there are fewer than 5 matches, the search looks for close spellings among every ticker, every word of every company name and every CEO name it knows (about 30,000 words). Checking all of them letter by letter would be slow on a Pi, so it uses two shortcuts to find likely ones first:
+- **3-letter pieces:** `tesla` is made of `^te`, `tes`, `esl`, `sla`, `la$`. A misspelling like `teslla` shares most of those pieces.
+- **One letter left out** (the trick a fast spell checker called *SymSpell* uses): for short words like tickers, `tlsa` and `tsla` both become `tla` when one letter is left out, so one-typo mistakes always meet.
+
+**3. Rank them with a little AI: a "noisy channel" model.** This is the idea early spell checkers and search engines used for "Did you mean…". For each possible stock, it multiplies two things:
+
+```
+how likely you meant this stock  =  how likely that typo is   ×   how likely you were looking for this stock
+                                    (the typo model)              (the popularity model)
+```
+
+- **The typo model** knows which mistakes people really make. Each change costs 1, but common slips cost less: a key right next to the correct one (`r`/`t`) 0.5, two letters swapped (`tesal`) 0.6, a letter typed twice or a double letter typed once (`teslla`) 0.5. Every extra mistake makes a stock about 12 times less likely.
+- **The popularity model** prefers big companies (searching `appl` is more likely to mean Apple than a tiny company), and it **learns**: when you pick a result, the Pi remembers it in `search_memory.json`. Next time you type the same thing, that stock comes first, marked "⭐ You picked this before". The memory stays on your Pi.
+
+Close spellings show up under **"Did you mean…"**. Brand names (Google, YouTube, Facebook, Instagram, WhatsApp, Snapchat) also find the company that owns them, even when misspelled (`goggle`).
+
+Tested with 44 searches on a list of over 5,000 companies with CEO names: misspelled names, tickers, brands and CEOs, plus correctly spelled ones. All 44 found the right stock, each in under 20 ms (the first search after starting takes a little longer while the word index is built).
+
 ## How the % changes are worked out
 
 - **1D:** from Nasdaq's numbers. With live prices, it's `live price ÷ yesterday's close − 1`, where yesterday's close = Nasdaq price − Nasdaq change.
@@ -45,7 +69,7 @@ And one helper: `setup-autostart.sh` creates a **systemd** service (`/etc/system
 
 ## The API
 
-All endpoints return JSON. Only `/api/alerts` accepts POST, and only with `Content-Type: application/json`, so other websites can't change your alerts from someone's browser.
+All endpoints return JSON. Only `/api/alerts` and `/api/search/learn` accept POST, and only with `Content-Type: application/json`, so other websites can't change your alerts from someone's browser.
 
 | Endpoint | Returns |
 |---|---|
@@ -54,11 +78,12 @@ All endpoints return JSON. Only `/api/alerts` accepts POST, and only with `Conte
 | `GET /api/screener?q=&sector=&mincap=&maxcap=&sort=&order=&offset=&limit=&symbols=` | Filtered and sorted stocks (max 200 per page) |
 | `GET /api/sectors` | Today's change per sector, weighted by market cap |
 | `GET /api/market` | The four index cards |
-| `GET /api/search?q=` | Up to 15 matches by ticker, name or CEO |
+| `GET /api/search?q=` | Up to 15 matches by ticker, name or CEO, including close spellings (`"fuzzy": true`) and ones you picked before (`"learned": true`) |
 | `GET /api/quote?symbol=` | One stock: price, changes, stats and profile |
 | `GET /api/chart?symbol=&range=` | Chart points for `1d`, `5d`, `1m`, `6m`, `ytd`, `1y`, `5y` or `max` |
 | `GET /api/live?symbols=` | Latest prices for the stocks on screen. Also tells the Pi which stocks to stream. |
 | `GET /api/alerts?symbol=` | Your alerts, recent notifications and the ntfy topic |
+| `POST /api/search/learn` | `{"q", "symbol"}`: you picked this stock after typing this, so suggest it first next time |
 | `POST /api/alerts` | `{"action": "add", "symbol", "kind": "above"\|"below"\|"move", "value"}`, `{"action": "delete", "id"}` or `{"action": "test"}` |
 
 ## Settings you can change
@@ -85,6 +110,7 @@ After changing one, run `sudo systemctl restart stocktracker`. Note that `git pu
 | `alerts.json` | Alerts, notification log, ntfy topic | ❌ Ignored, private |
 | `history.json` | Reference prices for each stock | ❌ Ignored |
 | `profiles.json` | Company profiles | ❌ Ignored |
+| `search_memory.json` | Which stock you picked after typing something (up to 1,000 searches) | ❌ Ignored, private |
 | `venv/` | Python packages | ❌ Ignored |
 
 ## Data sources and rules

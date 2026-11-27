@@ -5,6 +5,7 @@ alerts.json
 # Data the Pi downloads while running
 history.json
 profiles.json
+search_memory.json
 *.tmp
 
 # Python

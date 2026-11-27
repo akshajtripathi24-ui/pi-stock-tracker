@@ -256,7 +256,8 @@ box.addEventListener("input", () => {
       ${i === firstGuess ? `<div class="guess">${i ? "Or did you mean…" : "Did you mean…"}</div>` : ""}
       <div class="res ${i === 0 ? "sel" : ""}" data-go="${esc(s.symbol)}">
         <div><b>${esc(s.symbol)}</b> <span class="nm">${esc(s.name)}</span>
-          ${s.ceo ? `<div class="nm">CEO: ${esc(s.ceo)}</div>` : ""}</div>
+          ${s.ceo ? `<div class="nm">CEO: ${esc(s.ceo)}</div>` : ""}
+          ${s.learned ? `<div class="nm">⭐ You picked this before</div>` : ""}</div>
         <div style="text-align:right">${money(s.price)}<div>${pctSpan(s["1d"])}</div></div>
       </div>`).join("") : '<div class="empty">No matches</div>';
     results.style.display = "block";
@@ -270,11 +271,18 @@ box.addEventListener("keydown", e => {
     searchSel = (searchSel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
     items.forEach((el, i) => el.classList.toggle("sel", i === searchSel));
   } else if (e.key === "Enter" && searchSel >= 0) {
+    learn(box.value, items[searchSel].dataset.go);
     location.hash = "#stock/" + encodeURIComponent(items[searchSel].dataset.go);
     results.style.display = "none"; box.value = ""; box.blur();
   } else if (e.key === "Escape") { results.style.display = "none"; }
 });
-results.addEventListener("click", () => { results.style.display = "none"; box.value = ""; box.blur(); });
+results.addEventListener("click", e => {
+  const pick = e.target.closest(".res");
+  if (pick) learn(box.value, pick.dataset.go);
+  results.style.display = "none"; box.value = ""; box.blur();
+});
+// Tell the Pi which result you picked, so the smart search learns what you mean (it stays on the Pi)
+function learn(q, symbol) { if (q.trim()) post("/api/search/learn", {q: q.trim(), symbol}).catch(() => {}); }
 
 // ---------- shared stock table ----------
 const COLS = [["symbol","Stock"],["price","Price"],["1d","1D"],["1w","1W"],["1m","1M"],["6m","6M"],["ytd","YTD"],["1y","1Y"],["cap","Mkt cap"],["volume","Volume"],["sector","Sector"]];

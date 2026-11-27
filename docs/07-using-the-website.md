@@ -112,9 +112,15 @@ Type in the search box at the top of any page:
 - part of a **company name**: `coca`
 - the **full company name**, written any normal way: `Tesla Inc`, `The Coca-Cola Company`, `Johnson and Johnson`, `McDonalds`, `JP Morgan`
 - a famous **brand name**: `Google` finds Alphabet, and `Facebook` or `Instagram` finds Meta
-- part of a **CEO's name**: `cook` (3 or more letters; works once the Pi has downloaded that company's profile)
+- a **CEO's name**, or part of it: `cook`, `tim cook` (3 or more letters; works once the Pi has downloaded that company's profile)
 
-**Spelling mistakes are OK.** If nothing matches exactly, it shows the closest spellings under **"Did you mean…"**: `Teslla` finds Tesla, `nvidea` finds NVIDIA, and the ticker `APPL` finds Apple (AAPL).
+**Spelling mistakes are OK, everywhere.** If nothing matches exactly, it shows the closest spellings under **"Did you mean…"**:
+- company names: `Teslla` finds Tesla, `nvidea` finds NVIDIA, `coka cola` finds Coca-Cola
+- tickers: `APPL` finds Apple (AAPL), `TLSA` finds Tesla (TSLA)
+- CEOs: `elon mosk` finds Tesla, `zuckerburg` finds Meta
+- brands: `goggle` finds Alphabet
+
+**It learns what you mean.** When you pick a result, the Pi remembers it, and next time you type the same thing that stock comes first, marked **⭐ You picked this before**. See [how the smart search works](10-how-it-works.md#how-the-smart-search-works-smartsearchpy).
 
 Up to 15 results appear, biggest companies first, with price and today's change. Click one, or use the **↑ ↓** arrow keys and **Enter**. **Esc** closes the list.
 

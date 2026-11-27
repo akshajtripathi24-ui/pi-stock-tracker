@@ -10,7 +10,7 @@ Open it on any phone, tablet or computer: at home on your Wi-Fi, or anywhere wit
 
 - **Market page:** S&P 500, Nasdaq 100, Dow and Russell 2000; the top 10 gainers and losers over 1D, 1W, 1M, 6M, YTD or 1Y, filtered by company size; the most active stocks; and today's sector performance.
 - **Screener:** all US stocks in one table. Filter by name, sector or size, sort by any column.
-- **Search:** by company name, ticker, or CEO name.
+- **Smart search:** by company name, ticker, or CEO name. Spelling mistakes are OK ("Did you mean…"), and it learns from what you pick. [How it works](docs/10-how-it-works.md#how-the-smart-search-works-smartsearchpy)
 - **Stock pages:** an interactive chart (1 day to the stock's whole history), performance, key stats, and a company profile (CEO, employees, headquarters, website).
 - **Live prices (optional):** with a free [Finnhub](https://finnhub.io) key, the stocks you're looking at update with every trade and flash green or red.
 - **🔔 Price alerts:** a notification on your phone when a stock rises above or falls below a price, or moves more than a set % in a day. Uses the free ntfy app, with no account needed.

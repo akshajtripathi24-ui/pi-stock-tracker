@@ -108,6 +108,11 @@ Next: [10. How it works →](10-how-it-works.md)
 **Fix:**
 1. Names are now compared after cleaning both sides the same way: lower case, punctuation ignored, "&" and "and" treated the same, and words like "Inc", "Corp", "Company", "The" and "Common Stock" ignored. "JP Morgan" also finds "JPMorgan", and "ATT" finds AT&T. The Screener's filter box uses the same matching.
 2. The website ignores any search results that don't match what's in the box right now.
-3. New: spelling mistakes. If nothing matches exactly, it shows the closest spellings under "Did you mean…", and famous brand names (Google, Facebook, Instagram, YouTube, WhatsApp) find the company that owns them.
+3. New: spelling mistakes. If nothing matches exactly, it shows the closest spellings under "Did you mean…", for company names, tickers and CEOs, and it learns from what you pick. See [how the smart search works](10-how-it-works.md#how-the-smart-search-works-smartsearchpy).
 
 Tested with 41 typical searches (the old search found the right company for 27, the new one for all of them) and 20 misspellings (all found), on a list of 7,000 companies. A search takes about 20 ms on the computer it was tested on.
+
+### The first spelling search couldn't find "TLSA"
+**Problem:** While testing the smart search, typing the ticker `TLSA` (meaning TSLA) found a different, tiny company.
+**Cause:** To be fast, the search first looks for words that share 3-letter pieces with what you typed. `TLSA` and `TSLA` have only 4 letters with two of them swapped, so they share no 3-letter pieces at all, and Tesla was never even checked.
+**Fix:** Short words are also found with the "one letter left out" trick (from the SymSpell spell checker): leave out each letter in turn, and two words one typo apart always meet. `TLSA` now finds Tesla.
