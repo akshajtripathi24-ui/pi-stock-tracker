@@ -96,3 +96,18 @@ journalctl -u stocktracker -n 100 --no-pager
 ```
 
 Next: [10. How it works →](10-how-it-works.md)
+
+## Bugs found and fixed
+
+### Typing a company's full name sometimes found nothing
+**Problem:** Searching for a company by its full name, like "Tesla Inc" or "The Coca-Cola Company", sometimes showed "No matches", even though searching "tesla" worked.
+**Cause:** There were two bugs.
+1. The search only found a company if what you typed appeared letter-for-letter in its official name. Nasdaq writes names like "Tesla, Inc. Common Stock" and "Coca-Cola Company (The) Common Stock", so a missing comma, a missing dash, "and" instead of "&", or "The" at the start was enough to find nothing.
+2. While you type, the website sends a new search every time you pause. If an older search finished after a newer one, its results replaced the newer ones. That's why it only happened *sometimes*.
+
+**Fix:**
+1. Names are now compared after cleaning both sides the same way: lower case, punctuation ignored, "&" and "and" treated the same, and words like "Inc", "Corp", "Company", "The" and "Common Stock" ignored. "JP Morgan" also finds "JPMorgan", and "ATT" finds AT&T. The Screener's filter box uses the same matching.
+2. The website ignores any search results that don't match what's in the box right now.
+3. New: spelling mistakes. If nothing matches exactly, it shows the closest spellings under "Did you mean…", and famous brand names (Google, Facebook, Instagram, YouTube, WhatsApp) find the company that owns them.
+
+Tested with 41 typical searches (the old search found the right company for 27, the new one for all of them) and 20 misspellings (all found), on a list of 7,000 companies. A search takes about 20 ms on the computer it was tested on.

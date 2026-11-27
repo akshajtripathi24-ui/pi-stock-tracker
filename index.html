@@ -43,6 +43,7 @@
   .res:last-child { border-bottom:0; }
   .res:hover, .res.sel { background:var(--hover); }
   .res .nm { color:var(--muted); font-size:13px; }
+  .guess { padding:8px 14px 4px; font-size:12px; font-weight:600; color:var(--muted); }
   .iconBtn { border:1px solid var(--line); background:var(--card); border-radius:8px; padding:4px 10px; cursor:pointer; font-size:18px; line-height:1.3; }
 
   main { max-width:1180px; margin:0 auto; padding:16px; }
@@ -248,8 +249,11 @@ box.addEventListener("input", () => {
     const q = box.value.trim();
     if (!q) { results.style.display = "none"; return; }
     const list = await api("/api/search?q=" + encodeURIComponent(q));
+    if (box.value.trim() !== q) return;      // you kept typing: an older search must not replace newer results
     searchSel = list.length ? 0 : -1;
+    const firstGuess = list.findIndex(s => s.fuzzy);
     results.innerHTML = list.length ? list.map((s, i) => `
+      ${i === firstGuess ? `<div class="guess">${i ? "Or did you mean…" : "Did you mean…"}</div>` : ""}
       <div class="res ${i === 0 ? "sel" : ""}" data-go="${esc(s.symbol)}">
         <div><b>${esc(s.symbol)}</b> <span class="nm">${esc(s.name)}</span>
           ${s.ceo ? `<div class="nm">CEO: ${esc(s.ceo)}</div>` : ""}</div>

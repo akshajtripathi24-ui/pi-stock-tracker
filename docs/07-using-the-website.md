@@ -110,7 +110,11 @@ Every US-listed stock in one table.
 Type in the search box at the top of any page:
 - a **ticker**: `AAPL`
 - part of a **company name**: `coca`
+- the **full company name**, written any normal way: `Tesla Inc`, `The Coca-Cola Company`, `Johnson and Johnson`, `McDonalds`, `JP Morgan`
+- a famous **brand name**: `Google` finds Alphabet, and `Facebook` or `Instagram` finds Meta
 - part of a **CEO's name**: `cook` (3 or more letters; works once the Pi has downloaded that company's profile)
+
+**Spelling mistakes are OK.** If nothing matches exactly, it shows the closest spellings under **"Did you mean…"**: `Teslla` finds Tesla, `nvidea` finds NVIDIA, and the ticker `APPL` finds Apple (AAPL).
 
 Up to 15 results appear, biggest companies first, with price and today's change. Click one, or use the **↑ ↓** arrow keys and **Enter**. **Esc** closes the list.
 

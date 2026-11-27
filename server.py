@@ -7,7 +7,7 @@ Needs: pip install requests websocket-client
 Live prices: put your free Finnhub API key in finnhub_key.txt next to this file.
 Price alerts: install the free ntfy app and subscribe to the topic shown on the Alerts page.
 """
-import csv, io, json, os, re, secrets, threading, time
+import csv, difflib, io, json, os, re, secrets, threading, time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -442,6 +442,7 @@ def api_screener(qs):
     sort, order = g("sort", period), g("order", "desc")
     mincap, maxcap = num(g("mincap", "0")) or 0, num(g("maxcap", "0")) or 0
     text = g("q").strip().lower()
+    cq = clean_query(text)
     symbols = [s for s in g("symbols").upper().split(",") if s]
     offset, limit = int(num(g("offset", "0")) or 0), min(int(num(g("limit", "50")) or 50), 200)
     with lock:
@@ -454,7 +455,7 @@ def api_screener(qs):
             continue
         if maxcap and (s["cap"] or 0) > maxcap:
             continue
-        if text and text not in s["symbol"].lower() and text not in s["name"].lower():
+        if text and text not in s["symbol"].lower() and name_match(cq, s["name"]) is None:
             continue
         rows.append(row_for(s))
     if sort in ("symbol", "name", "sector"):
@@ -530,6 +531,109 @@ def api_live(qs):
             "error": live_state["error"], "quotes": quotes}
 
 
+# ---------- matching company names ----------
+# Nasdaq writes names like "Tesla, Inc. Common Stock" or "Coca-Cola Company (The) Common Stock".
+# People type "Tesla Inc", "coca cola" or "The Coca-Cola Company". So both sides are cleaned the same
+# way first: lower case, "&" becomes "and", punctuation becomes spaces, and words like "Inc" are dropped.
+FILLER = {"the", "inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "llc", "lp",
+          "common", "stock", "class", "shares", "ordinary", "depositary", "ads", "adr", "sa", "nv", "ag", "se"}
+ALIASES = {"google": "alphabet", "youtube": "alphabet", "facebook": "meta platforms", "instagram": "meta platforms",
+           "whatsapp": "meta platforms"}       # brand names people search for, and the company that owns them
+_name_cache = {}
+
+
+def name_words(text):
+    t = text.lower().replace("&", " and ").replace("'", "").replace("\u2019", "")
+    return [w for w in re.sub(r"[^a-z0-9]+", " ", t).split() if w not in FILLER]
+
+
+def _clean_name(name):
+    if name not in _name_cache:
+        words = name_words(name)
+        _name_cache[name] = (words, "".join(words), re.sub(r"[^a-z0-9]", "", name.lower()))   # last: "AT&T" -> "att"
+    return _name_cache[name]
+
+
+def clean_query(query):
+    """Clean what was typed once, before checking it against every company."""
+    q = name_words(query)
+    if len(q) > 1:
+        q = [w for w in q if len(w) > 1] or q        # a lone "a" from "Class A" would match almost anything
+    return (q, "".join(q)) if q else None
+
+
+def name_match(cq, name):
+    """cq comes from clean_query(). 0 = the whole name, 1 = the start of the name, 2 = somewhere in it, None = no match."""
+    if not cq:
+        return None
+    q, qj = cq
+    words, joined, letters = _clean_name(name)
+    if q == words or qj == joined:
+        return 0
+    if joined.startswith(qj) or letters.startswith(qj):
+        return 1
+    if all(any(w.startswith(x) for w in words) for x in q) or qj in joined or qj in letters:   # "jp morgan" finds "JPMorgan"
+        return 2
+    return None
+
+
+# ---------- spelling mistakes ----------
+# If you type "Teslla", "mcdonlds" or "APPL", nothing matches exactly, so it looks for the closest spelling.
+_spell = {"key": None}
+
+
+def _spelling_index(allrows):
+    """Every word in every company name, grouped by length, so close spellings are quick to find."""
+    key = (len(allrows), allrows[0]["symbol"] if allrows else "")
+    if _spell["key"] != key:
+        words, by_len = {}, {}
+        for s in allrows:
+            for w in set(_clean_name(s["name"])[0]):
+                if len(w) >= 3:
+                    words.setdefault(w, []).append(s)
+        for w in words:
+            by_len.setdefault(len(w), []).append(w)
+        _spell.update(key=key, words=words, by_len=by_len, symbols=[s["symbol"] for s in allrows])
+    return _spell
+
+
+def _close(word, pool, cutoff):
+    """The words in pool spelled most like word, with how alike they are (1.0 = the same)."""
+    return {m: difflib.SequenceMatcher(None, word, m).ratio() for m in difflib.get_close_matches(word, pool, n=8, cutoff=cutoff)}
+
+
+def fuzzy_search(q, allrows, skip):
+    """Companies and tickers spelled most like what was typed. Best matches first, then the biggest companies."""
+    idx = _spelling_index(allrows)
+    typed = " ".join(name_words(q))
+    alias = _close(typed, list(ALIASES), 0.8)                  # "goggle" -> "google" -> Alphabet
+    tries = [typed] + [ALIASES[a] for a in alias]
+    found = {}
+    for t in tries:
+        qwords = [w for w in t.split() if len(w) >= 3]
+        if not qwords:
+            continue
+        best = []                                               # for each word typed: close name words and their scores
+        for w in qwords:
+            pool = [v for n in range(len(w) - 2, len(w) + 3) for v in idx["by_len"].get(n, ())]
+            best.append(_close(w, pool, 0.75))
+        for s in {id(s): s for m in best[0] for s in idx["words"][m]}.values():
+            if s["symbol"] in skip:
+                continue
+            words = set(_clean_name(s["name"])[0])
+            scores = [max([sc for m, sc in b.items() if m in words] + [0]) for b in best]
+            if min(scores) > 0:
+                found[s["symbol"]] = max(found.get(s["symbol"], (0, s))[0], sum(scores) / len(scores)), s
+    up = q.strip().upper()
+    if 2 <= len(up) <= 6 and " " not in up:                    # a mistyped ticker: "APPL" -> AAPL
+        for sym, sc in _close(up, idx["symbols"], 0.75).items():
+            s = stocks.get(sym)
+            if s and sym not in skip:
+                found[sym] = max(found.get(sym, (0, s))[0], sc), s
+    ranked = sorted(found.values(), key=lambda x: (-round(x[0], 1), -(x[1]["cap"] or 0)))
+    return [s for _, s in ranked]
+
+
 def api_search(q):
     q = q.strip()
     if not q:
@@ -541,16 +645,30 @@ def api_search(q):
     exact = [s for s in allrows if s["symbol"] == up]
     starts = sorted([s for s in allrows if s["symbol"].startswith(up) and s["symbol"] != up], key=by_cap)[:5]
     seen = {s["symbol"] for s in exact + starts}
-    names = sorted([s for s in allrows if low in s["name"].lower() and s["symbol"] not in seen], key=by_cap)
+    typed = " ".join(name_words(q))
+    queries = [clean_query(x) for x in [q] + ([ALIASES[typed]] if typed in ALIASES else [])]
+    scored = []
+    for s in allrows:
+        if s["symbol"] in seen:
+            continue
+        m = [name_match(x, s["name"]) for x in queries]
+        m = [x for x in m if x is not None]
+        if m:
+            scored.append((min(m), s))
+    names = [s for _, s in sorted(scored, key=lambda x: (x[0], by_cap(x[1])))]
     seen |= {s["symbol"] for s in names}
     people = []
     if len(low) >= 3:
         people = sorted([s for s in allrows if s["symbol"] not in seen and
                          low in ((profiles.get(s["symbol"]) or {}).get("ceo") or "").lower()], key=by_cap)
+    picks = exact + starts + names[:10] + people[:5]
+    fuzzy = []
+    if len(picks) < 3 and len(q.strip()) >= 3:               # few or no matches: maybe it's misspelled
+        fuzzy = fuzzy_search(q, allrows, {s["symbol"] for s in picks})[:8]
     out = []
-    for s in (exact + starts + names[:10] + people[:5])[:15]:
+    for s in (picks + fuzzy)[:15]:
         out.append({"symbol": s["symbol"], "name": s["name"], "price": s["price"], "1d": s["1d"],
-                    "ceo": (profiles.get(s["symbol"]) or {}).get("ceo")})
+                    "ceo": (profiles.get(s["symbol"]) or {}).get("ceo"), "fuzzy": s in fuzzy})
     return out
 
 
