@@ -1,5 +1,7 @@
 # 📈 Pi Stock Tracker
 
+**🌐 [Project page](https://akshajtripathi24-ui.github.io/pi-stock-tracker/): use the real website with pretend prices, and watch the smart search explain its guesses, right in your browser.**
+
 A web app that runs on a Raspberry Pi and tracks **every US-listed stock** (about 7,000), with live prices, charts, a screener and price alerts on your phone. You only need the Pi. No sensors or add-on boards.
 
 Open it on any phone, tablet or computer: at home on your Wi-Fi, or anywhere with Tailscale.
