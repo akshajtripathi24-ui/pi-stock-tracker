@@ -42,6 +42,20 @@ The checklist links to these when you need more detail. Each one explains every 
 | 9 | [Troubleshooting](docs/09-troubleshooting.md) | Every error we've seen and how to fix it | When stuck |
 | 10 | [How it works](docs/10-how-it-works.md) | Architecture, API, settings, data files | For curious coders |
 
+## What you need
+| Part | Why | Where to get it |
+|---|---|---|
+| **Raspberry Pi 4 (4 GB)** | It needs Python 3.9 or newer. | [Raspberry Pi 4 ↗](https://www.raspberrypi.com/products/raspberry-pi-4-model-b/) |
+| **32GB microSD card** | Raspberry Pi OS, the code and the saved price history | [Raspberry Pi SD cards ↗](https://www.raspberrypi.com/products/sd-cards/) |
+| Official 15 W power supply | The USB-C one made for the Pi 4. It runs all day and night. | [15 W power supply ↗](https://www.raspberrypi.com/products/type-c-power-supply/) |
+| Case with a fan | Keeps the Pi cool when it runs around the clock ([how to connect the 2-wire fan](docs/08-cooling-fan.md)) | [Pi 4 case with fan ↗](https://www.amazon.com/s?k=Raspberry+Pi+4+case+with+fan) |
+| Heatsinks | Small stick-on heatsinks for the chips | [Pi 4 heatsinks ↗](https://www.amazon.com/s?k=Raspberry+Pi+4+heatsink+set) |
+| Micro-HDMI cable | To plug the Pi 4 into a screen (first start only, if you skip Wi-Fi and SSH in Raspberry Pi Imager) | [Micro-HDMI cable ↗](https://www.raspberrypi.com/products/micro-hdmi-to-standard-hdmi-a-cable/) |
+| A phone | For price alerts, with the free ntfy app | [ntfy app ↗](https://ntfy.sh/) |
+| Home Wi-Fi | So the Pi can download prices |  |
+
+*Links: the official page for Raspberry Pi parts. The small parts are made by lots of brands, so those links are a store search: any brand works.*
+
 ## Quick start
 
 For people who already know their way around a Pi. Run these on the Pi over SSH:
