@@ -48,13 +48,13 @@ The checklist links to these when you need more detail. Each one explains every 
 | **Raspberry Pi 4 (4 GB)** | It needs Python 3.9 or newer. | [Raspberry Pi 4 ↗](https://www.raspberrypi.com/products/raspberry-pi-4-model-b/) |
 | **32GB microSD card** | Raspberry Pi OS, the code and the saved price history | [Raspberry Pi SD cards ↗](https://www.raspberrypi.com/products/sd-cards/) |
 | Official 15 W power supply | The USB-C one made for the Pi 4. It runs all day and night. | [15 W power supply ↗](https://www.raspberrypi.com/products/type-c-power-supply/) |
-| Case with a fan | Keeps the Pi cool when it runs around the clock ([how to connect the 2-wire fan](docs/08-cooling-fan.md)) | [Pi 4 case with fan ↗](https://www.amazon.com/s?k=Raspberry+Pi+4+case+with+fan) |
-| Heatsinks | Small stick-on heatsinks for the chips | [Pi 4 heatsinks ↗](https://www.amazon.com/s?k=Raspberry+Pi+4+heatsink+set) |
+| Case with a fan | Keeps the Pi cool when it runs around the clock ([how to connect the 2-wire fan](docs/08-cooling-fan.md)) | [Pi 4 case with fan ↗](https://www.amazon.com/dp/B07D3S4KBK) |
+| Heatsinks | Small stick-on heatsinks for the chips | [Pi 4 heatsinks ↗](https://www.amazon.com/dp/B079FV2RH3) |
 | Micro-HDMI cable | To plug the Pi 4 into a screen (first start only, if you skip Wi-Fi and SSH in Raspberry Pi Imager) | [Micro-HDMI cable ↗](https://www.raspberrypi.com/products/micro-hdmi-to-standard-hdmi-a-cable/) |
 | A phone | For price alerts, with the free ntfy app | [ntfy app ↗](https://ntfy.sh/) |
 | Home Wi-Fi | So the Pi can download prices |  |
 
-*Links: the official page for Raspberry Pi parts. The small parts are made by lots of brands, so those links are a store search: any brand works.*
+*Links: the official page for Raspberry Pi parts. Every other link goes to one specific product that I checked. All of them are solder-free: the modules come with their pins already soldered on, and everything plugs in. Another brand with the same part number works too.*
 
 ### 🧰 Or buy it as a kit
 - [CanaKit Raspberry Pi 4 Starter Kit (4 GB) ↗](https://www.canakit.com/raspberry-pi-4-starter-kit.html): a Raspberry Pi 4 (4 GB), a 32GB microSD card, a case with a fan, heatsinks, a 3.5 A power supply and a micro-HDMI cable: everything on this list.
